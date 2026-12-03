@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수직선·수배열표로 배우는 덧셈 뺄셈</title>
+<style>
+  :root{
+    --font-scale:1;
+    --blue:#3b82f6; --orange:#f97316; --green:#22c55e; --red:#f43f5e;
+    --bg:#f0f7ff; --card:#ffffff; --text:#1e293b; --muted:#64748b;
+    --radius:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:"Noto Sans KR","Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--text);
+    font-size:calc(18px * var(--font-scale));
+    line-height:1.5;
+  }
+  body.high-contrast{ --bg:#000; --card:#111; --text:#fff; --muted:#ddd; }
+  body.high-contrast .btn{border:2px solid #fff;}
+  body.reduce-motion *{ transition:none !important; animation:none !important; }
+
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 16px; background:var(--card); box-shadow:0 2px 8px rgba(0,0,0,.08);
+    position:sticky; top:0; z-index:10; gap:8px; flex-wrap:wrap;
+  }
+  header h1{font-size:1.2em; margin:0;}
+  .btn{
+    border:none; border-radius:var(--radius); padding:12px 18px;
+    font-size:1em; font-weight:700; cursor:pointer; min-height:56px; min-width:56px;
+    background:#e2e8f0; color:var(--text); transition:transform .1s, background .2s;
+    font-family:inherit;
+  }
+  .btn:active{transform:scale(.95);}
+  .btn:focus-visible{outline:4px solid #facc15; outline-offset:2px;}
+  .btn-primary{background:var(--blue); color:#fff;}
+  .btn-green{background:var(--green); color:#fff;}
+  .btn-break{background:#a78bfa; color:#fff;}
+  .btn-warn{background:var(--orange); color:#fff;}
+
+  main{max-width:1000px; margin:0 auto; padding:14px;}
+
+  /* 시각적 일과표 */
+  .schedule{display:flex; gap:6px; margin-bottom:12px;}
+  .schedule .step{
+    flex:1; text-align:center; padding:10px 4px; border-radius:12px;
+    background:#e2e8f0; color:var(--muted); font-weight:700; font-size:.9em;
+  }
+  .schedule .step.active{background:#fde047; color:#1e293b; box-shadow:0 0 0 3px #facc15;}
+  .schedule .step.done{background:#bbf7d0; color:#166534;}
+  .schedule .step .icon{font-size:1.6em; display:block;}
+
+  /* 먼저-다음 & 진행 */
+  .topbar{display:flex; gap:10px; align-items:stretch; margin-bottom:12px; flex-wrap:wrap;}
+  .firstthen{display:flex; gap:6px; flex:1; min-width:260px;}
+  .firstthen div{flex:1; background:var(--card); border-radius:12px; padding:8px; text-align:center; font-weight:700;}
+  .firstthen .then{background:#fef9c3;}
+  .progress{flex:1; min-width:200px; background:var(--card); border-radius:12px; padding:8px;}
+  .progress .bar{height:18px; background:#e2e8f0; border-radius:9px; overflow:hidden;}
+  .progress .bar i{display:block; height:100%; width:0; background:var(--green); transition:width .4s;}
+  .tokens{display:flex; gap:4px; justify-content:center; font-size:1.6em; margin-top:4px;}
+  .tokens span{opacity:.25;} .tokens span.on{opacity:1; animation:pop .4s;}
+  @keyframes pop{0%{transform:scale(0)} 70%{transform:scale(1.4)} 100%{transform:scale(1)}}
+
+  .card{background:var(--card); border-radius:var(--radius); padding:16px; margin-bottom:12px; box-shadow:0 2px 10px rgba(0,0,0,.05);}
+
+  /* 문제 */
+  .problem{display:flex; align-items:center; justify-content:center; gap:16px; font-size:3em; font-weight:900;}
+  .problem .op{padding:0 14px; border-radius:14px; color:#fff;}
+  .problem .op.plus{background:var(--blue);} .problem .op.minus{background:var(--orange);}
+  .problem .ans{
+    min-width:1.6em; border-bottom:6px dashed #94a3b8; text-align:center; color:var(--blue);
+  }
+  .counters{display:flex; justify-content:center; gap:24px; margin-top:10px; flex-wrap:wrap;}
+  .counters .grp{display:flex; gap:4px; flex-wrap:wrap; max-width:170px; justify-content:center;}
+  .counters .dot{width:26px; height:26px; border-radius:50%; background:var(--blue);}
+  .counters .dot.b{background:var(--orange);}
+  .counters .dot.x{background:#cbd5e1; position:relative;}
+  .counters .dot.x::after{content:"✕"; color:#ef4444; position:absolute; left:4px; top:-2px; font-weight:900;}
+  .speak-row{text-align:center; margin-top:8px;}
+
+  /* 도구 선택 */
+  .tool-tabs{display:flex; gap:8px; margin-bottom:10px;}
+  .tool-tabs .btn{flex:1;}
+  .tool-tabs .btn.active{background:var(--blue); color:#fff;}
+
+  /* 수직선 */
+  #numberline{width:100%; height:auto; display:block; touch-action:manipulation;}
+  .nl-num{font-size:26px; font-weight:800; cursor:pointer; fill:#1e293b;}
+  .nl-num.start{fill:#fff;} 
+  .nl-tick{stroke:#1e293b; stroke-width:3;}
+  .nl-hit{fill:transparent; cursor:pointer;}
+  .nl-hit:hover{fill:rgba(59,130,246,.15);}
+  .arc{fill:none; stroke-width:5; stroke-linecap:round;}
+  .arc.plus{stroke:var(--blue);} .arc.minus{stroke:var(--orange);}
+  .frog{font-size:40px; transition:transform .5s ease;}
+  .ans-glow{fill:#fde047;}
+
+  /* 수배열표 */
+  .chart{display:grid; grid-template-columns:repeat(10,1fr); gap:6px;}
+  .chart .cell{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    background:#f1f5f9; border-radius:10px; font-size:1.4em; font-weight:800; cursor:pointer;
+    border:3px solid transparent; position:relative;
+  }
+  .chart .cell.start{background:var(--green); color:#fff;}
+  .chart .cell.path{background:#bfdbfe;} .chart .cell.path.minus{background:#fed7aa;}
+  .chart .cell.here{border-color:#1e293b; transform:scale(1.08);}
+  .chart .cell.glow{background:#fde047; animation:blink 1s infinite;}
+  @keyframes blink{50%{opacity:.5}}
+  .chart .cell .hop{position:absolute; top:-6px; right:-2px; font-size:.6em; background:#1e293b; color:#fff; border-radius:50%; width:1.4em; height:1.4em; display:flex; align-items:center; justify-content:center;}
+
+  .tool-controls{display:flex; gap:8px; justify-content:center; margin-top:10px; flex-wrap:wrap;}
+
+  /* 숫자판 */
+  .keypad{display:grid; grid-template-columns:repeat(6,1fr); gap:8px;}
+  .keypad .btn{font-size:1.6em; min-height:64px; background:#e0f2fe;}
+  .keypad .btn.sel{background:var(--blue); color:#fff;}
+  .keypad .btn.hint{background:#fde047; animation:blink 1s infinite;}
+  .answer-row{display:flex; gap:8px; margin-top:10px;}
+  .answer-row .btn{flex:1;}
+
+  /* 피드백 */
+  .feedback{text-align:center; font-size:1.5em; font-weight:800; min-height:2em; padding:8px;}
+  .feedback.ok{color:#15803d;} .feedback.retry{color:#b45309;}
+
+  /* 모달 */
+  .modal{position:fixed; inset:0; background:rgba(15,23,42,.6); display:none; align-items:center; justify-content:center; z-index:50; padding:16px;}
+  .modal.show{display:flex;}
+  .modal .box{background:var(--card); border-radius:22px; padding:24px; max-width:600px; width:100%; max-height:90vh; overflow:auto;}
+  .modal h2{margin-top:0;}
+  .mood{display:flex; gap:12px; justify-content:center; margin:16px 0;}
+  .mood .btn{font-size:3em; min-height:100px; flex:1;}
+  .setting{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #e2e8f0; gap:10px; flex-wrap:wrap;}
+  .setting label{font-weight:700;}
+  .setting select, .setting input[type=number]{font-size:1em; padding:8px; border-radius:10px; border:2px solid #cbd5e1; min-height:48px;}
+  .toggle{width:64px; height:36px; border-radius:18px; background:#cbd5e1; position:relative; cursor:pointer; border:none;}
+  .toggle::after{content:""; position:absolute; top:4px; left:4px; width:28px; height:28px; border-radius:50%; background:#fff; transition:left .2s;}
+  .toggle.on{background:var(--green);} .toggle.on::after{left:32px;}
+
+  /* 쉬어가기 */
+  .breath{width:160px; height:160px; border-radius:50%; background:#a5b4fc; margin:20px auto; animation:breathe 8s infinite ease-in-out; display:flex; align-items:center; justify-content:center; font-weight:800; color:#fff; font-size:1.3em;}
+  @keyframes breathe{0%,100%{transform:scale(.6)} 50%{transform:scale(1.2)}}
+
+  table{width:100%; border-collapse:collapse; font-size:.9em;}
+  td,th{border:1px solid #cbd5e1; padding:6px; text-align:center;}
+
+  .big-star{font-size:5em; text-align:center; animation:pop .6s;}
+  @media (max-width:600px){ .problem{font-size:2.2em;} .keypad{grid-template-columns:repeat(4,1fr);} .schedule .step{font-size:.75em;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐸 수직선·수배열표로 배우는 덧셈 뺄셈</h1>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn btn-break" id="btnBreak" aria-label="쉬고 싶어요">😮‍💨 쉬고 싶어요</button>
+    <button class="btn" id="btnSettings" aria-label="설정">⚙️ 설정</button>
+    <button class="btn" id="btnTeacher" aria-label="교사용 기록">👩‍🏫 기록</button>
+  </div>
+</header>
+
+<main>
+  <!-- 시각적 일과표 (SCERTS TS: 학습 지원) -->
+  <div class="schedule" id="schedule">
+    <div class="step" data-step="0"><span class="icon">👀</span>문제 보기</div>
+    <div class="step" data-step="1"><span class="icon">🐸</span>뛰어 보기</div>
+    <div class="step" data-step="2"><span class="icon">✍️</span>답 쓰기</div>
+    <div class="step" data-step="3"><span class="icon">✅</span>확인하기</div>
+  </div>
+
+  <div class="topbar">
+    <div class="firstthen">
+      <div>먼저 📚<br><span id="ftFirst">문제 10개</span></div>
+      <div class="then">다음 🎁<br><span id="ftThen">보상 고르기</span></div>
+    </div>
+    <div class="progress">
+      <div><span id="progText">0 / 10</span></div>
+      <div class="bar"><i id="progBar"></i></div>
+      <div class="tokens" id="tokens" aria-label="모은 별"></div>
+    </div>
+  </div>
+
+  <!-- 문제 -->
+  <div class="card">
+    <div class="problem" id="problem">
+      <span id="pA">3</span>
+      <span class="op plus" id="pOp">+</span>
+      <span id="pB">2</span>
+      <span>=</span>
+      <span class="ans" id="pAns">?</span>
+    </div>
+    <div class="counters" id="counters"></div>
+    <div class="speak-row">
+      <button class="btn" id="btnSpeak">🔊 문제 다시 듣기</button>
+    </div>
+  </div>
+
+  <!-- 도구 -->
+  <div class="card">
+    <div class="tool-tabs">
+      <button class="btn active" id="tabLine">📏 수직선</button>
+      <button class="btn" id="tabChart">🔢 수배열표</button>
+    </div>
+
+    <div id="toolLine">
+      <svg id="numberline" viewBox="0 0 1000 200" role="img" aria-label="0부터 10까지의 수직선"></svg>
+    </div>
+    <div id="toolChart" style="display:none">
+      <div class="chart" id="chart"></div>
+    </div>
+
+    <div class="tool-controls">
+      <button class="btn btn-green" id="btnHop">🐸 한 칸씩 뛰기 (<span id="hopLeft">0</span>칸 남음)</button>
+      <button class="btn" id="btnDemo">👩‍🏫 보여 주세요</button>
+      <button class="btn" id="btnResetTool">↩️ 처음으로</button>
+    </div>
+  </div>
+
+  <!-- 답 입력 -->
+  <div class="card">
+    <div class="keypad" id="keypad"></div>
+    <div class="answer-row">
+      <button class="btn btn-primary" id="btnCheck">✅ 정답 확인</button>
+    </div>
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <div class="answer-row" id="nextRow" style="display:none">
+      <button class="btn btn-green" id="btnNext">➡️ 다음 문제</button>
+    </div>
+  </div>
+</main>
+
+<!-- 기분 체크인 (SCERTS ER) -->
+<div class="modal show" id="moodModal">
+  <div class="box">
+    <h2>지금 기분이 어때요?</h2>
+    <p>그림을 눌러 주세요.</p>
+    <div class="mood">
+      <button class="btn" data-mood="good" aria-label="좋아요">😊</button>
+      <button class="btn" data-mood="soso" aria-label="그저 그래요">😐</button>
+      <button class="btn" data-mood="bad" aria-label="힘들어요">😟</button>
+    </div>
+    <p id="moodMsg" style="text-align:center; font-weight:700;"></p>
+  </div>
+</div>
+
+<!-- 쉬어가기 -->
+<div class="modal" id="breakModal">
+  <div class="box" style="text-align:center">
+    <h2>잠깐 쉬어요 🌿</h2>
+    <p>동그라미가 커지면 <b>숨을 들이쉬고</b>, 작아지면 <b>내쉬어요</b>.</p>
+    <div class="breath" id="breath">들이쉬기</div>
+    <p style="font-size:2em; font-weight:900" id="breakTimer">60</p>
+    <button class="btn btn-green" id="btnBreakDone">😊 다시 할래요</button>
+  </div>
+</div>
+
+<!-- 설정 -->
+<div class="modal" id="settingsModal">
+  <div class="box">
+    <h2>⚙️ 설정 (교사용)</h2>
+    <div class="setting"><label>연산 종류</label>
+      <select id="setOp"><option value="plus">덧셈만</option><option value="minus">뺄셈만</option><option value="mix">덧셈 + 뺄셈</option></select></div>
+    <div class="setting"><label>가장 큰 수</label>
+      <select id="setMax"><option value="5">5까지</option><option value="10" selected>10까지</option></select></div>
+    <div class="setting"><label>문제 개수</label>
+      <input type="number" id="setCount" value="10" min="3" max="30"></div>
+    <div class="setting"><label>기본 도구</label>
+      <select id="setTool"><option value="line">수직선</option><option value="chart">수배열표</option></select></div>
+    <div class="setting"><label>🔊 음성 읽어주기</label><button class="toggle on" id="setTTS"></button></div>
+    <div class="setting"><label>🎉 효과음</label><button class="toggle on" id="setSound"></button></div>
+    <div class="setting"><label>🐢 움직임 줄이기</label><button class="toggle" id="setMotion"></button></div>
+    <div class="setting"><label>🌓 고대비 화면</label><button class="toggle" id="setContrast"></button></div>
+    <div class="setting"><label>🔠 글자 크기</label>
+      <select id="setFont"><option value="1">보통</option><option value="1.2">크게</option><option value="1.45">아주 크게</option></select></div>
+    <div class="setting"><label>🎁 보상 내용</label>
+      <select id="setReward"><option>보상 고르기</option><option>자유 놀이 5분</option><option>좋아하는 영상</option><option>스티커 붙이기</option><option>태블릿 시간</option></select></div>
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn btn-primary" id="btnApply" style="flex:1">저장하고 새로 시작</button>
+      <button class="btn" id="btnCloseSettings">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 완료 -->
+<div class="modal" id="doneModal">
+  <div class="box" style="text-align:center">
+    <div class="big-star">🏆</div>
+    <h2>다 했어요! 정말 잘했어요!</h2>
+    <p id="doneText"></p>
+    <p style="font-size:1.3em; font-weight:800">이제 🎁 <span id="doneReward"></span></p>
+    <button class="btn btn-green" id="btnRestart">🔁 한 번 더 하기</button>
+  </div>
+</div>
+
+<!-- 교사 기록 -->
+<div class="modal" id="teacherModal">
+  <div class="box">
+    <h2>👩‍🏫 학습 기록</h2>
+    <div id="logArea"></div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn btn-warn" id="btnClearLog">기록 지우기</button>
+      <button class="btn" id="btnCloseTeacher" style="flex:1">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ 상태 ============ */
+const S = {
+  op:'mix', max:10, count:10, tool:'line', tts:true, sound:true, motion:false, contrast:false, font:1, reward:'보상 고르기',
+};
+let session = { idx:0, correct:0, tokens:0, log:[], mood:'' };
+let P = null;              // 현재 문제 {a,b,op,ans}
+let hopPos = 0, hopsDone = 0, selected = null, attempts = 0, done=false, demoTimer=null, breakTimer=null;
+const $ = id => document.getElementById(id);
+
+/* ============ 음성 (UDL 표상 / SCERTS SC 말 모델링) ============ */
+function speak(text, force=false){
+  if(!S.tts && !force) return;
+  if(!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='ko-KR'; u.rate=0.85; u.pitch=1.05;
+  speechSynthesis.speak(u);
+}
+let audioCtx=null;
+function beep(ok){
+  if(!S.sound) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const notes = ok? [523,659,784] : [330];
+    notes.forEach((f,i)=>{
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.frequency.value=f; o.type='sine'; g.gain.value=0.12;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+i*0.15); o.stop(audioCtx.currentTime+i*0.15+0.18);
+    });
+  }catch(e){}
+}
+
+/* ============ 문제 생성 ============ */
+function makeProblem(){
+  let op = S.op==='mix' ? (Math.random()<0.5?'plus':'minus') : S.op;
+  let a,b,ans;
+  if(op==='plus'){
+    ans = 1+Math.floor(Math.random()*S.max);         // 합 1~max
+    a = Math.floor(Math.random()*(ans+1)); b = ans-a;
+    if(a===0&&b===0){a=1;b=0;ans=1;}
+  }else{
+    a = 1+Math.floor(Math.random()*S.max);           // 1~max
+    b = Math.floor(Math.random()*(a+1));             // 0~a
+    ans = a-b;
+  }
+  return {a,b,op,ans};
+}
+
+/* ============ 렌더 ============ */
+function setStep(n){
+  document.querySelectorAll('#schedule .step').forEach(el=>{
+    const s=+el.dataset.step;
+    el.classList.toggle('active', s===n);
+    el.classList.toggle('done', s<n);
+  });
+}
+function renderProblem(){
+  $('pA').textContent=P.a; $('pB').textContent=P.b; $('pAns').textContent='?';
+  const op=$('pOp'); op.textContent = P.op==='plus'?'+':'−';
+  op.className='op '+P.op;
+  // 구체물(점) 표상
+  const c=$('counters'); c.innerHTML='';
+  const g1=document.createElement('div'); g1.className='grp';
+  for(let i=0;i<P.a;i++){const d=document.createElement('div'); d.className='dot'+(P.op==='minus'&&i>=P.a-P.b?' x':''); g1.appendChild(d);}
+  c.appendChild(g1);
+  if(P.op==='plus'){
+    const g2=document.createElement('div'); g2.className='grp';
+    for(let i=0;i<P.b;i++){const d=document.createElement('div'); d.className='dot b'; g2.appendChild(d);}
+    c.appendChild(g2);
+  }
+}
+function problemText(){ return `${P.a} ${P.op==='plus'?'더하기':'빼기'} ${P.b}는?`; }
+function hintText(){
+  return P.op==='plus'
+   ? `${P.a}에서 시작해서, 오른쪽으로 ${P.b}칸 뛰어요.`
+   : `${P.a}에서 시작해서, 왼쪽으로 ${P.b}칸 뛰어요.`;
+}
+
+/* ---- 수직선 ---- */
+const NL = { x0:60, x1:940, y:120 };
+const nlX = n => NL.x0 + (NL.x1-NL.x0)*n/10;
+function renderLine(){
+  const svg=$('numberline'); let h='';
+  h+=`<line x1="${NL.x0-30}" y1="${NL.y}" x2="${NL.x1+30}" y2="${NL.y}" stroke="#1e293b" stroke-width="5" marker-end="url(#arrow)"/>`;
+  h+=`<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker></defs>`;
+  // 호(arc)
+  for(let i=0;i<hopsDone;i++){
+    const from = P.op==='plus'? P.a+i : P.a-i, to = P.op==='plus'? from+1 : from-1;
+    const mx=(nlX(from)+nlX(to))/2;
+    h+=`<path class="arc ${P.op}" d="M${nlX(from)},${NL.y-5} Q${mx},${NL.y-70} ${nlX(to)},${NL.y-5}"/>`;
+  }
+  for(let n=0;n<=10;n++){
+    const x=nlX(n);
+    const isStart = n===P.a, isHere = n===hopPos, glow = done && n===P.ans;
+    if(glow) h+=`<circle cx="${x}" cy="${NL.y+45}" r="26" class="ans-glow"/>`;
+    if(isStart) h+=`<circle cx="${x}" cy="${NL.y+45}" r="24" fill="#22c55e"/>`;
+    h+=`<line class="nl-tick" x1="${x}" y1="${NL.y-14}" x2="${x}" y2="${NL.y+14}"/>`;
+    h+=`<text class="nl-num ${isStart?'start':''}" x="${x}" y="${NL.y+55}" text-anchor="middle">${n}</text>`;
+    h+=`<rect class="nl-hit" data-n="${n}" x="${x-40}" y="${NL.y+15}" width="80" height="60" rx="10"><title>${n}</title></rect>`;
+  }
+  h+=`<text class="frog" x="${nlX(hopPos)}" y="${NL.y-25}" text-anchor="middle">🐸</text>`;
+  svg.innerHTML=h;
+  svg.querySelectorAll('.nl-hit').forEach(r=>r.addEventListener('click',()=>pickAnswer(+r.dataset.n)));
+}
+/* ---- 수배열표 (1~20) ---- */
+function renderChart(){
+  const c=$('chart'); c.innerHTML='';
+  for(let n=1;n<=20;n++){
+    const d=document.createElement('div'); d.className='cell'; d.textContent=n; d.dataset.n=n;
+    const inPath = P.op==='plus' ? (n>P.a && n<=P.a+hopsDone) : (n<P.a && n>=P.a-hopsDone);
+    if(n===P.a) d.classList.add('start');
+    if(inPath){ d.classList.add('path', P.op); const k=document.createElement('span'); k.className='hop'; k.textContent=Math.abs(n-P.a); d.appendChild(k);}
+    if(n===hopPos && hopsDone>0) d.classList.add('here');
+    if(done && n===P.ans) d.classList.add('glow');
+    d.addEventListener('click',()=>pickAnswer(n));
+    c.appendChild(d);
+  }
+  if(P.a===0){ /* 0은 표에 없음 → 안내 */ }
+}
+function renderTools(){ renderLine(); renderChart(); $('hopLeft').textContent=P.b-hopsDone; }
+
+/* ---- 숫자판 ---- */
+function renderKeypad(hintN=null){
+  const k=$('keypad'); k.innerHTML='';
+  for(let n=0;n<=10;n++){
+    const b=document.createElement('button'); b.className='btn'; b.textContent=n;
+    if(selected===n) b.classList.add('sel');
+    if(hintN===n) b.classList.add('hint');
+    b.addEventListener('click',()=>pickAnswer(n));
+    k.appendChild(b);
+  }
+}
+function pickAnswer(n){
+  if(done) return;
+  selected=n; $('pAns').textContent=n; renderKeypad(); setStep(2);
+  speak(String(n));
+}
+
+/* ============ 뛰기 (SCERTS: 공동주의 + 모델링) ============ */
+function hop(){
+  if(done || hopsDone>=P.b) return;
+  hopsDone++; hopPos = P.op==='plus'? P.a+hopsDone : P.a-hopsDone;
+  renderTools(); setStep(1);
+  speak(String(hopPos));
+  if(hopsDone===P.b){ setTimeout(()=>speak(`도착! ${hopPos}이에요. 답을 눌러 보세요.`),500); setStep(2); }
+}
+function demo(){
+  resetTool(); speak(hintText());
+  let t=1500;
+  for(let i=0;i<P.b;i++){ demoTimer=setTimeout(hop, t); t+=900; }
+}
+function resetTool(){
+  clearTimeout(demoTimer); hopsDone=0; hopPos=P.a; renderTools();
+}
+
+/* ============ 정답 확인 / 촉진 (최소→최대 촉진, 무오류 학습) ============ */
+function check(){
+  if(done) return;
+  if(selected===null){ speak('답을 먼저 눌러 주세요.'); $('feedback').textContent='숫자를 눌러 주세요 👆'; $('feedback').className='feedback retry'; return; }
+  attempts++;
+  const fb=$('feedback');
+  if(selected===P.ans){
+    done=true; session.correct += (attempts===1?1:0);
+    const praise=['참 잘했어요!','정답이에요! 멋져요!','맞았어요! 최고예요!'][Math.floor(Math.random()*3)];
+    fb.textContent='⭐ '+praise; fb.className='feedback ok';
+    beep(true); speak(`${P.a} ${P.op==='plus'?'더하기':'빼기'} ${P.b}는 ${P.ans}. ${praise}`);
+    session.tokens++; renderTokens();
+    hopsDone=P.b; hopPos=P.ans; renderTools(); renderKeypad(); setStep(3);
+    session.log.push({q:`${P.a} ${P.op==='plus'?'+':'−'} ${P.b}`, ans:P.ans, attempts, tool:S.tool, time:new Date().toLocaleTimeString()});
+    $('nextRow').style.display='flex'; $('btnNext').focus();
+  }else{
+    beep(false);
+    if(attempts===1){
+      fb.textContent='괜찮아요. 🐸 개구리와 함께 뛰어 볼까요?'; fb.className='feedback retry';
+      speak('괜찮아요. '+hintText()); resetTool();
+    }else if(attempts===2){
+      fb.textContent='선생님이 보여 줄게요. 잘 보세요 👀'; fb.className='feedback retry';
+      demo();
+    }else{
+      fb.textContent=`노란색 숫자 ${P.ans}을(를) 눌러 보세요 💛`; fb.className='feedback retry';
+      hopsDone=P.b; hopPos=P.ans; renderTools(); renderKeypad(P.ans);
+      speak(`답은 ${P.ans}이에요. 노란색 ${P.ans}을 눌러 보세요.`);
+      // 무오류 학습: 정답 강조 표시(글로우)
+      document.querySelectorAll('#chart .cell').forEach(c=>{ if(+c.dataset.n===P.ans) c.classList.add('glow'); });
+      const svg=$('numberline'); const x=nlX(P.ans);
+      svg.insertAdjacentHTML('afterbegin',`<circle cx="${x}" cy="${NL.y+45}" r="28" class="ans-glow"/>`);
+    }
+    selected=null; $('pAns').textContent='?'; renderKeypad(attempts>=3?P.ans:null);
+  }
+}
+function renderTokens(){
+  const t=$('tokens'); t.innerHTML='';
+  const total = S.count; 
+  for(let i=0;i<Math.min(total,15);i++){ const s=document.createElement('span'); s.textContent='⭐'; if(i<session.tokens) s.classList.add('on'); t.appendChild(s);}
+  $('progText').textContent=`${session.idx} / ${S.count}`;
+  $('progBar').style.width=(session.idx/S.count*100)+'%';
+}
+
+/* ============ 흐름 ============ */
+function newProblem(){
+  P=makeProblem(); hopPos=P.a; hopsDone=0; selected=null; attempts=0; done=false; clearTimeout(demoTimer);
+  renderProblem(); renderTools(); renderKeypad(); setStep(0);
+  $('feedback').textContent=''; $('feedback').className='feedback'; $('nextRow').style.display='none';
+  renderTokens();
+  speak(problemText()+' '+hintText());
+}
+function next(){
+  session.idx++;
+  renderTokens();
+  if(session.idx>=S.count){ finish(); return; }
+  // 정서 조절: 연속 어려움 시 휴식 제안 (SCERTS ER)
+  const recent=session.log.slice(-3);
+  if(recent.length===3 && recent.every(r=>r.attempts>=3)){ openBreak(true); }
+  newProblem();
+}
+function finish(){
+  $('doneText').textContent=`별 ${session.tokens}개를 모았어요. (한 번에 맞힌 문제: ${session.correct}개 / ${S.count}개)`;
+  $('doneReward').textContent=S.reward;
+  $('doneModal').classList.add('show');
+  speak(`다 했어요! 정말 잘했어요. 이제 ${S.reward}`);
+  saveLog();
+}
+function startSession(){
+  session={idx:0,correct:0,tokens:0,log:[],mood:session.mood};
+  $('ftFirst').textContent=`문제 ${S.count}개`; $('ftThen').textContent=S.reward;
+  switchTool(S.tool); newProblem();
+}
+function switchTool(t){
+  S.tool=t;
+  $('tabLine').classList.toggle('active',t==='line'); $('tabChart').classList.toggle('active',t==='chart');
+  $('toolLine').style.display=t==='line'?'block':'none'; $('toolChart').style.display=t==='chart'?'block':'none';
+}
+
+/* ============ 휴식 (SCERTS ER: 자기조절 지원) ============ */
+function openBreak(auto=false){
+  $('breakModal').classList.add('show'); let s=60; $('breakTimer').textContent=s;
+  speak(auto?'조금 힘들었지요? 잠깐 쉬어요. 천천히 숨을 쉬어 보세요.':'쉬어요. 천천히 숨을 쉬어 보세요.');
+  clearInterval(breakTimer);
+  const b=$('breath'); let inhale=true; b.textContent='들이쉬기';
+  breakTimer=setInterval(()=>{ s--; $('breakTimer').textContent=s; if(s%4===0){inhale=!inhale; b.textContent=inhale?'들이쉬기':'내쉬기';} if(s<=0){clearInterval(breakTimer); $('breakTimer').textContent='준비되면 눌러요';} },1000);
+}
+function closeBreak(){ clearInterval(breakTimer); $('breakModal').classList.remove('show'); speak('다시 해 볼까요? 할 수 있어요!'); }
+
+/* ============ 설정 ============ */
+function applySettings(){
+  S.op=$('setOp').value; S.max=+$('setMax').value; S.count=Math.max(3,Math.min(30,+$('setCount').value||10));
+  S.tool=$('setTool').value; S.tts=$('setTTS').classList.contains('on'); S.sound=$('setSound').classList.contains('on');
+  S.motion=$('setMotion').classList.contains('on'); S.contrast=$('setContrast').classList.contains('on');
+  S.font=+$('setFont').value; S.reward=$('setReward').value;
+  document.body.classList.toggle('reduce-motion',S.motion);
+  document.body.classList.toggle('high-contrast',S.contrast);
+  document.documentElement.style.setProperty('--font-scale',S.font);
+  localStorage.setItem('mathSettings',JSON.stringify(S));
+}
+function loadSettings(){
+  try{ Object.assign(S, JSON.parse(localStorage.getItem('mathSettings')||'{}')); }catch(e){}
+  $('setOp').value=S.op; $('setMax').value=S.max; $('setCount').value=S.count; $('setTool').value=S.tool;
+  $('setTTS').classList.toggle('on',S.tts); $('setSound').classList.toggle('on',S.sound);
+  $('setMotion').classList.toggle('on',S.motion); $('setContrast').classList.toggle('on',S.contrast);
+  $('setFont').value=S.font; $('setReward').value=S.reward;
+  document.body.classList.toggle('reduce-motion',S.motion); document.body.classList.toggle('high-contrast',S.contrast);
+  document.documentElement.style.setProperty('--font-scale',S.font);
+}
+
+/* ============ 교사 기록 ============ */
+function saveLog(){
+  const all=JSON.parse(localStorage.getItem('mathLog')||'[]');
+  all.push({date:new Date().toLocaleString(), mood:session.mood, op:S.op, count:S.count, correct:session.correct, tool:S.tool, items:session.log});
+  localStorage.setItem('mathLog',JSON.stringify(all.slice(-30)));
+}
+function showLog(){
+  const all=JSON.parse(localStorage.getItem('mathLog')||'[]');
+  if(!all.length){ $('logArea').innerHTML='<p>아직 기록이 없어요.</p>'; return; }
+  let h='';
+  all.slice().reverse().forEach(sess=>{
+    h+=`<h3 style="margin:12px 0 4px">${sess.date} · 기분 ${{good:'😊',soso:'😐',bad:'😟'}[sess.mood]||''} · ${{plus:'덧셈',minus:'뺄셈',mix:'혼합'}[sess.op]} · 1회 정답 ${sess.correct}/${sess.count}</h3>`;
+    h+='<table><tr><th>문제</th><th>답</th><th>시도 횟수</th><th>도구</th></tr>';
+    sess.items.forEach(i=>h+=`<tr><td>${i.q}</td><td>${i.ans}</td><td>${i.attempts}</td><td>${i.tool==='line'?'수직선':'수배열표'}</td></tr>`);
+    h+='</table>';
+  });
+  $('logArea').innerHTML=h;
+}
+
+/* ============ 이벤트 ============ */
+$('btnHop').onclick=hop; $('btnDemo').onclick=demo; $('btnResetTool').onclick=resetTool;
+$('btnCheck').onclick=check; $('btnNext').onclick=next;
+$('btnSpeak').onclick=()=>speak(problemText()+' '+hintText(), true);
+$('tabLine').onclick=()=>switchTool('line'); $('tabChart').onclick=()=>switchTool('chart');
+$('btnBreak').onclick=()=>openBreak(false); $('btnBreakDone').onclick=closeBreak;
+$('btnSettings').onclick=()=>$('settingsModal').classList.add('show');
+$('btnCloseSettings').onclick=()=>$('settingsModal').classList.remove('show');
+$('btnApply').onclick=()=>{ applySettings(); $('settingsModal').classList.remove('show'); startSession(); };
+document.querySelectorAll('.toggle').forEach(t=>t.onclick=()=>t.classList.toggle('on'));
+$('btnTeacher').onclick=()=>{ showLog(); $('teacherModal').classList.add('show'); };
+$('btnCloseTeacher').onclick=()=>$('teacherModal').classList.remove('show');
+$('btnClearLog').onclick=()=>{ if(confirm('기록을 모두 지울까요?')){ localStorage.removeItem('mathLog'); showLog(); } };
+$('btnRestart').onclick=()=>{ $('doneModal').classList.remove('show'); $('moodModal').classList.add('show'); };
+document.querySelectorAll('#moodModal [data-mood]').forEach(b=>b.onclick=()=>{
+  session.mood=b.dataset.mood;
+  const msg={good:'좋아요! 함께 시작해요 😊', soso:'괜찮아요. 천천히 해 봐요.', bad:'힘들면 언제든지 「쉬고 싶어요」를 눌러요.'}[session.mood];
+  $('moodMsg').textContent=msg; speak(msg, true);
+  setTimeout(()=>{ $('moodModal').classList.remove('show'); startSession(); if(session.mood==='bad') openBreak(false); },1500);
+});
+// 키보드 입력 지원 (UDL 행동·표현)
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('.modal.show')) return;
+  if(/^[0-9]$/.test(e.key)){ if(e.key==='1' && selected===1){pickAnswer(10);} else pickAnswer(+e.key); }
+  else if(e.key==='Enter'){ done ? next() : check(); }
+  else if(e.key===' '){ e.preventDefault(); hop(); }
+});
+
+loadSettings();
+P=makeProblem(); renderProblem(); renderTools(); renderKeypad(); renderTokens();
+</script>
+</body>
+</html>
