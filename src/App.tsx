@@ -743,7 +743,7 @@ export default function App() {
           <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
             <FrogMascot className="w-10 h-10 shrink-0" mood={done ? 'cheering' : 'happy'} />
             <h1 className="text-lg sm:text-xl font-black tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0">
-              초록이 수학교실
+              웅쌤의 기초 수학 교실
             </h1>
           </div>
 

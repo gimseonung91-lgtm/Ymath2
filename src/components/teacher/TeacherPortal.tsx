@@ -47,7 +47,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
 
   // Worksheet builder state
   const [wsConfig, setWsConfig] = useState<WorksheetConfig>({
-    title: '초록이 수학교실 — 덧셈·뺄셈 학습지',
+    title: '웅쌤의 기초 수학 교실 — 덧셈·뺄셈 학습지',
     categories: ['line', 'bond', 'tenframe', 'story'],
     opMode: settings.op,
     maxNum: settings.max,
@@ -59,7 +59,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   const [columns, setColumns] = useState<1 | 2>(1);
   const [questions, setQuestions] = useState<WorksheetQuestion[]>(() =>
     generateWorksheet({
-      title: '초록이 수학교실 — 덧셈·뺄셈 학습지',
+      title: '웅쌤의 기초 수학 교실 — 덧셈·뺄셈 학습지',
       categories: ['line', 'bond', 'tenframe', 'story'],
       opMode: settings.op,
       maxNum: settings.max,
@@ -488,7 +488,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                         <div className="flex items-start justify-between gap-4 flex-wrap">
                           <div>
                             <div className="text-[11px] font-bold text-slate-500">
-                              초록이 수학교실 학습지
+                              웅쌤의 기초 수학 교실 학습지
                             </div>
                             <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-tight">
                               {wsConfig.title || '덧셈·뺄셈 학습지'}
@@ -562,7 +562,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
 
                     {/* Page Footer */}
                     <div className="mt-3 pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-500">
-                      <span>초록이 수학교실 맞춤 학습지</span>
+                      <span>웅쌤의 기초 수학 교실 맞춤 학습지</span>
                       <span className="tabular-nums">
                         {page.pageIndex + 1} / {pages.length} 페이지
                       </span>
